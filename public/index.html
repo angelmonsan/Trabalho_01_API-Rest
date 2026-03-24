@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Biblioteca</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    background: white;
+    color: #333;
+    padding: 30px;
+    border-radius: 15px;
+    width: 500px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.form input, .form textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+.form textarea {
+    resize: none;
+    height: 80px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #4facfe;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #007bff;
+}
+
+.lista {
+    margin-top: 20px;
+}
+
+/* CARD */
+.card {
+    background: #f5f5f5;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: 0.2s;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}
+
+/* BOTÃO REMOVER */
+.remover {
+    background: red;
+    color: white;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.remover:hover {
+    background: darkred;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Biblioteca</h1>
+
+    <div class="form">
+        <input id="titulo" placeholder="Título do livro">
+        <input id="autor" placeholder="Autor">
+        <input id="ano" placeholder="Ano">
+        <textarea id="descricao" placeholder="Descrição do livro"></textarea>
+
+        <button onclick="criarLivro()">Cadastrar Livro</button>
+    </div>
+
+    <div class="lista" id="lista"></div>
+</div>
+
+<script>
+const API = "http://localhost:3000/livros";
+
+// Criar livro
+async function criarLivro() {
+    const titulo = document.getElementById("titulo").value;
+    const autor = document.getElementById("autor").value;
+    const ano = document.getElementById("ano").value;
+    const descricao = document.getElementById("descricao").value;
+
+    try {
+        const res = await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ titulo, autor, ano, descricao })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert("ERRO " + data.erro);
+            return;
+        }
+
+        alert("CERTO " + data.mensagem);
+
+        // Limpar campos
+        document.getElementById("titulo").value = "";
+        document.getElementById("autor").value = "";
+        document.getElementById("ano").value = "";
+        document.getElementById("descricao").value = "";
+
+        listar();
+
+    } catch (erro) {
+        alert("Erro ao conectar com servidor");
+        console.error(erro);
+    }
+}
+
+// Listar livros
+async function listar() {
+    try {
+        const res = await fetch(API);
+        const livros = await res.json();
+
+        const lista = document.getElementById("lista");
+        lista.innerHTML = "";
+
+        livros.forEach(l => {
+            lista.innerHTML += `
+            <div class="card">
+
+                <h3>${l.titulo || "Sem título"}</h3>
+
+                <p><strong>Autor:</strong> ${l.autor || "N/A"}</p>
+                <p><strong>Ano:</strong> ${l.ano || "N/A"}</p>
+                <p>${l.descricao ? l.descricao : "Sem descrição"}</p>
+
+                <button class="remover" onclick="remover(${l.id})">
+                    Remover
+                </button>
+
+            </div>
+            `;
+        });
+
+    } catch (erro) {
+        console.error("Erro ao listar livros:", erro);
+    }
+}
+
+// Remover livro
+async function remover(id) {
+    try {
+        const res = await fetch(API + "/" + id, {
+            method: "DELETE"
+        });
+
+        const data = await res.json();
+        alert(data.mensagem || data.erro);
+
+        listar();
+
+    } catch (erro) {
+        alert("Erro ao remover");
+    }
+}
+
+// Inicializa
+listar();
+</script>
+
+</body>
+</html>
